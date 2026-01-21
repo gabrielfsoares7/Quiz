@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #ececec, #f7f7f7);
+  padding: 20px;
+  text-align: center;
+}
+
+.quiz {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  max-width: 420px;
+  margin: auto;
+  animation: fadeIn 0.6s ease;
+}
+
+button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.3s;
+}
+
+button:hover {
+  transform: scale(1.03);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.tema-geral { background: #34495e; color: #fff; }
+.tema-matematica { background: #2980b9; color: #fff; }
+.tema-biologia { background: #27ae60; color: #fff; }
+.tema-portugues { background: #d35400; color: #fff; }
+.tema-geografia { background: #16a085; color: #fff;
+}
+
+.tema-btn.active {
+  outline: 4px solid rgba(255,255,255,0.6);
+  animation: pulse 0.4s ease;
+}
+
+.nivel-facil { background: #2ecc71; color: #fff; }
+.nivel-medio { background: #f1c40f; color: #000; }
+.nivel-dificil { background: #e74c3c; color: #fff; }
+
+.nivel-facil.active,
+.nivel-medio.active,
+.nivel-dificil.active {
+  box-shadow: 0 0 0 4px rgba(0,0,0,0.15);
+  animation: pulse 0.4s ease;
+}
+
+#feedback {
+  font-size: 18px;
+  margin-top: 10px;
+  font-weight: bold;
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="quiz" id="tela-tema">
+  <h2>Escolha o tema</h2>
+  <button class="tema-btn tema-geral" onclick="escolherTema(this,'geral')">📚 Geral</button>
+  <button class="tema-btn tema-matematica" onclick="escolherTema(this,'matematica')">➗ Matemática</button>
+  <button class="tema-btn tema-biologia" onclick="escolherTema(this,'biologia')">🧬 Biologia</button>
+  <button class="tema-btn tema-portugues" onclick="escolherTema(this,'portugues')">📖 Português</button>
+  <button class="tema-btn tema-geografia" onclick="escolherTema(this, 'geografia')">🌍 Geografia</button>
+</div>
+
+<div class="quiz" id="tela-nivel" style="display:none;">
+  <h2>Escolha o nível</h2>
+  <button class="nivel-facil" onclick="iniciarQuiz(this,'facil')">Fácil</button>
+  <button class="nivel-medio" onclick="iniciarQuiz(this,'medio')">Médio</button>
+  <button class="nivel-dificil" onclick="iniciarQuiz(this,'dificil')">Difícil</button>
+</div>
+
+<div class="quiz" id="jogo" style="display:none;">
+  <h2 id="pergunta"></h2>
+  <div id="opcoes"></div>
+  <p id="contador"></p>
+  <p id="feedback"></p>
+</div>
+
+<script>
+const telaTema = document.getElementById("tela-tema");
+const telaNivel = document.getElementById("tela-nivel");
+const jogo = document.getElementById("jogo");
+const pergunta = document.getElementById("pergunta");
+const opcoes = document.getElementById("opcoes");
+const contador = document.getElementById("contador");
+const feedback = document.getElementById("feedback");
+
+let temaEscolhido = "";
+let perguntasAtuais = [];
+let indice = 0;
+let acertos = 0;
+let erros = 0;
+
+const perguntas = {
+    geral: {
+    facil: [
+      { texto: "Qual a capital da França?", opcoes: ["Londres","Paris","São Paulo","Nova Iorque"], correta: 1 },
+      { texto: "Qual o maior planeta do sistema solar?", opcoes: ["Júpiter","Terra","Marte","Vênus"], correta: 0 },
+      { texto: "Qual é o maior país do mundo?", opcoes: ["China","Canadá","Rússia","Estados Unidos"], correta: 2 },
+      { texto: "Em que ano o Brasil foi descoberto?", opcoes: ["1492","1500","1530","1822"], correta: 1 },
+      { texto: "Quem pintou a Mona Lisa?", opcoes: ["Leonardo da Vinci","Pablo Picasso","Van Gogh","Michelangelo"], correta: 0 },
+      { texto: "Quanto é 7 × 8?", opcoes: ["54","64","58","56"], correta: 3 },
+      { texto: "Quem escreveu Dom Casmurro?", opcoes: ["José de Alencar","Machado de Assis","Clarice Lispector","Drummond"], correta: 1 }
+    ],
+
+    medio: [
+      { texto: "Qual é o elemento químico O?", opcoes: ["Ouro","Oxigênio","Ósmio","Prata"], correta: 1 },
+      { texto: "Quantos continentes existem?", opcoes: ["5","6","7","8"], correta: 2 },
+      { texto: "Quem foi o primeiro presidente do Brasil?", opcoes: ["Getúlio Vargas","Deodoro da Fonseca","Dom Pedro II","Juscelino"], correta: 1 },
+      { texto: "Qual é a fórmula da água?", opcoes: ["CO²","H²O","O²","NaCl"], correta: 1 },
+      { texto: "Qual é o idioma mais falado no mundo (falantes nativos)?", opcoes: ["Inglês","Espanhol","Mandarim","Hindi"], correta: 2 },
+      { texto: "Qual foi o ano do inicio da segunda guerra mundial", opcoes: ["1920","1914","1939","1945"], correta: 2 }
+    ],
+
+    dificil: [
+      { texto: "Qual é o número atômico do elemento químico Enxofre (S)?", opcoes: ["14","15","16","18"], correta: 2 },
+      { texto: "Qual país possui o maior número de fusos horários do mundo?", opcoes: ["Rússia","Estados Unidos","França","China"], correta: 2 },
+      { texto: "Em que ano foi promulgada a Constituição Federal atualmente em vigor no Brasil?", opcoes: ["1985","1988","1990","1992"], correta: 1 },
+      { texto: "Qual destas obras NÃO foi escrita por Machado de Assis?", opcoes: ["Memórias Póstumas de Brás Cubas","Dom Casmurro","O Cortiço","Quincas Borba"], correta: 2 },
+      { texto: "Qual é o valor de √625?", opcoes: ["15","20","25","30"], correta: 2 },
+      { texto: "Qual planeta do sistema solar possui o maior número de luas conhecidas?", opcoes: ["Júpiter","Saturno","Urano","Netuno"], correta: 1 },
+      { texto: "Quem foi o líder da União Soviética durante a maior parte da Segunda Guerra Mundial?", opcoes: ["Lênin","Stalin","Trotsky","Khrushchov"], correta: 1 },
+      { texto: "Em qual camada da atmosfera ocorre a maior parte dos fenômenos meteorológicos?", opcoes: ["Estratosfera","Mesosfera","Troposfera","Termosfera"], correta: 2 }
+    ]
+  },
+  matematica: {
+  facil: [
+    { texto: "Quanto é 5 + 7?", opcoes: ["10","11","12","13"], correta: 2 },
+    { texto: "Quanto é 9 × 3?", opcoes: ["18","27","21","24"], correta: 1 },
+    { texto: "Quanto é 20 ÷ 4?", opcoes: ["6","4","5","8"], correta: 2 },
+    { texto: "Qual é o dobro de 15?", opcoes: ["20","25","30","35"], correta: 2 },
+    { texto: "Quanto é 100 − 45?", opcoes: ["55","65","45","50"], correta: 0 },
+    { texto: "Quanto é 6 × 6?", opcoes: ["30","32","36","42"], correta: 2 },
+    { texto: "Quanto é 81 ÷ 9?", opcoes: ["7","8","9","10"], correta: 2 }
+  ],
+
+  medio: [
+    { texto: "Quanto é 12²?", opcoes: ["124","144","132","156"], correta: 1 },
+    { texto: "Quanto é 15 × 8?", opcoes: ["100","110","120","130"], correta: 2 },
+    { texto: "Quanto é √144?", opcoes: ["10","11","12","14"], correta: 2 },
+    { texto: "Quanto é 7³?", opcoes: ["343","216","256","512"], correta: 0 },
+    { texto: "Quanto é 45 ÷ 5?", opcoes: ["7","8","9","10"], correta: 2 },
+    { texto: "Quanto é 18 + 27?", opcoes: ["35","40","45","50"], correta: 2 }
+  ],
+
+  dificil: [
+    { texto: "Quanto é √625?", opcoes: ["15","20","25","30"], correta: 2 },
+    { texto: "Quanto é 2⁵?", opcoes: ["16","32","64","128"], correta: 1 },
+    { texto: "Quanto é 9³?", opcoes: ["729","243","81","512"], correta: 0 },
+    { texto: "Qual é o MMC de 6 e 8?", opcoes: ["12","24","48","16"], correta: 1 },
+    { texto: "Quanto é 144 ÷ 12?", opcoes: ["10","11","12","14"], correta: 2 },
+    { texto: "Quanto é 5! (fatorial)?", opcoes: ["60","100","120","240"], correta: 2 },
+    { texto: "Quanto é √49 + √16?", opcoes: ["9","10","11","12"], correta: 2 }
+  ]
+},
+
+  biologia: {
+  facil: [
+    { texto: "Qual órgão bombeia o sangue?", opcoes: ["Pulmão","Coração","Rim","Fígado"], correta: 1 },
+    { texto: "Qual é o maior órgão do corpo humano?", opcoes: ["Coração","Pulmão","Pele","Fígado"], correta: 2 },
+    { texto: "Qual gás respiramos?", opcoes: ["Oxigênio","Hidrogênio","Gás Carbônico","Nitrogênio"], correta: 0 },
+    { texto: "Quantos sentidos o ser humano possui?", opcoes: ["3","4","5","6"], correta: 2 },
+    { texto: "Onde ficam os pulmões?", opcoes: ["Cabeça","Abdômen","Tórax","Pernas"], correta: 2 },
+    { texto: "Qual parte do corpo usamos para pensar?", opcoes: ["Coração","Cérebro","Pulmão","Estômago"], correta: 1 },
+    { texto: "Qual é o principal componente do sangue?", opcoes: ["Plasma","Água","Oxigênio","Hemoglobina"], correta: 0 }
+  ],
+
+  medio: [
+    { texto: "Qual célula transporta oxigênio?", opcoes: ["Hemácia","Neurônio","Leucócito","Plaqueta"], correta: 0 },
+    { texto: "Onde ocorre a fotossíntese?", opcoes: ["Raiz","Folha","Caule","Flor"], correta: 1 },
+    { texto: "Qual sistema controla os movimentos do corpo?", opcoes: ["Digestório","Respiratório","Nervoso","Circulatório"], correta: 2 },
+    { texto: "Qual vitamina é produzida pelo sol?", opcoes: ["A","B","C","D"], correta: 3 },
+    { texto: "Qual órgão filtra o sangue?", opcoes: ["Fígado","Pulmão","Rim","Coração"], correta: 2 },
+    { texto: "O DNA fica em qual parte da célula?", opcoes: ["Citoplasma","Membrana","Núcleo","Ribossomo"], correta: 2 }
+  ],
+
+  dificil: [
+    { texto: "Onde ocorre a respiração celular?", opcoes: ["Núcleo","Ribossomo","Mitocôndria","Lisossomo"], correta: 2 },
+    { texto: "Qual é a função do RNA?", opcoes: ["Armazenar energia","Transportar oxigênio","Produzir proteínas","Digestão celular"], correta: 2 },
+    { texto: "Qual tipo de sangue é doador universal?", opcoes: ["A","B","AB","O"], correta: 3 },
+    { texto: "Qual reino inclui bactérias?", opcoes: ["Protista","Fungi","Monera","Animalia"], correta: 2 },
+    { texto: "Qual organela realiza digestão celular?", opcoes: ["Lisossomo","Mitocôndria","Ribossomo","Retículo"], correta: 0 },
+    { texto: "Como se chama a divisão celular das células sexuais?", opcoes: ["Mitose","Meiose","Fissão","Clonagem"], correta: 1 },
+    { texto: "Qual estrutura protege o cérebro?", opcoes: ["Coluna","Crânio","Pele","Medula"], correta: 1 }
+  ]
+},
+ portugues: {
+  facil: [
+    { texto: "Plural de pão?", opcoes: ["Pães","Pãoes","Pãos","Paões"], correta: 0 },
+    { texto: "Qual é um verbo?", opcoes: ["Correr","Casa","Bonito","Azul"], correta: 0 },
+    { texto: "Qual palavra é um substantivo?", opcoes: ["Feliz","Mesa","Correr","Rápido"], correta: 1 },
+    { texto: "Qual é um adjetivo?", opcoes: ["Beleza","Correr","Bonito","Casa"], correta: 2 },
+    { texto: "Qual é o feminino de ator?", opcoes: ["Atora","Atriz","Atante","Atrona"], correta: 1 },
+    { texto: "Qual é o plural de flor?", opcoes: ["Flores","Floris","Florões","Flor"], correta: 0 },
+    { texto: "Qual palavra tem acento?", opcoes: ["Cafe","Voce","Também","Porque"], correta: 2 }
+  ],
+
+  medio: [
+    { texto: "Qual é uma conjunção?", opcoes: ["Mas","Casa","Bonito","Rápido"], correta: 0 },
+    { texto: "Qual é um advérbio?", opcoes: ["Rapidamente","Rápido","Rapidez","Rapidar"], correta: 0 },
+    { texto: "Qual é um pronome?", opcoes: ["Ela","Casa","Bonito","Corre"], correta: 0 },
+    { texto: "Qual palavra está no plural?", opcoes: ["Menino","Casa","Flores","Sol"], correta: 2 },
+    { texto: "Qual tempo verbal: 'eu comeria'?", opcoes: ["Presente","Pretérito","Futuro do pretérito","Imperativo"], correta: 2 },
+    { texto: "Qual é um substantivo abstrato?", opcoes: ["Amor","Mesa","Pedra","Carro"], correta: 0 }
+  ],
+
+  dificil: [
+    { texto: "Figura de linguagem: 'chover no molhado'?", opcoes: ["Metáfora","Ironia","Pleonasmo","Hipérbole"], correta: 2 },
+    { texto: "O que é uma oração subordinada?", opcoes: ["Independente","Depende de outra","Sem verbo","Sem sujeito"], correta: 1 },
+    { texto: "Qual palavra é paroxítona?", opcoes: ["Café","Árvore","Sofá","Pé"], correta: 1 },
+    { texto: "Qual é a função do aposto?", opcoes: ["Explicar","Contradizer","Ocultar","Negar"], correta: 0 },
+    { texto: "Qual é uma palavra oxítona?", opcoes: ["Mesa","Árvore","Café","Rápido"], correta: 2 },
+    { texto: "Qual frase está na voz passiva?", opcoes: [
+      "O menino quebrou o vaso",
+      "O vaso foi quebrado pelo menino",
+      "O menino quebra o vaso",
+      "Quebre o vaso"
+    ], correta: 1 },
+    { texto: "Qual classe gramatical é 'feliz'?", opcoes: ["Verbo","Substantivo","Adjetivo","Advérbio"], correta: 2 }
+  ]
+},
+
+geografia: {
+  facil: [
+    { texto: "Qual é o maior continente do mundo?", opcoes: ["África","Europa","Ásia","América"], correta: 2 },
+    { texto: "Qual oceano banha o Brasil?", opcoes: ["Pacífico","Atlântico","Índico","Ártico"], correta: 1 },
+    { texto: "Qual é a capital do Brasil?", opcoes: ["Rio de Janeiro","São Paulo","Brasília","Salvador"], correta: 2 },
+    { texto: "Qual é o maior país da América do Sul?", opcoes: ["Argentina","Brasil","Chile","Peru"], correta: 1 },
+    { texto: "Em qual hemisfério fica o Brasil?", opcoes: ["Norte","Sul","Ocidental","Oriental"], correta: 2 },
+    { texto: "Qual é o deserto mais quente do mundo?", opcoes: ["Saara","Atacama","Gobi","Kalahari"], correta: 0 },
+    { texto: "Qual linha divide a Terra em hemisfério norte e sul?", opcoes: ["Greenwich","Equador","Trópico","Meridiano"], correta: 1 }
+  ],
+
+  medio: [
+    { texto: "Qual país tem a maior população do mundo?", opcoes: ["Índia","China","Estados Unidos","Rússia"], correta: 0 },
+    { texto: "Qual é o rio mais extenso do mundo?", opcoes: ["Nilo","Amazonas","Yangtzé","Mississippi"], correta: 1 },
+    { texto: "Qual país NÃO faz parte da Europa?", opcoes: ["Espanha","Alemanha","Turquia","Egito"], correta: 3 },
+    { texto: "O clima do nordeste brasileiro é principalmente:", opcoes: ["Polar","Tropical","Semiárido","Equatorial"], correta: 2 },
+    { texto: "Qual país possui o maior território do mundo?", opcoes: ["Canadá","China","Rússia","Estados Unidos"], correta: 2 },
+    { texto: "Qual é a capital da Austrália?", opcoes: ["Sydney","Melbourne","Canberra","Perth"], correta: 2 }
+  ],
+
+  dificil: [
+    { texto: "Qual país possui mais fusos horários?", opcoes: ["Rússia","Estados Unidos","França","China"], correta: 2 },
+    { texto: "Qual placa tectônica o Brasil está localizado?", opcoes: ["Africana","Nazca","Sul-Americana","Pacífica"], correta: 2 },
+    { texto: "Qual é o ponto mais alto do Brasil?", opcoes: ["Pico da Neblina","Pico Paraná","Monte Roraima","Pedra da Gávea"], correta: 0 },
+    { texto: "Qual país é cortado pela Linha do Equador?", opcoes: ["Chile","Equador","Uruguai","Argentina"], correta: 1 },
+    { texto: "Qual é o mar mais salgado do mundo?", opcoes: ["Mar Morto","Mar Vermelho","Mar Negro","Mar Cáspio"], correta: 0 },
+    { texto: "Qual continente possui mais países?", opcoes: ["Ásia","Europa","África","América"], correta: 2 },
+    { texto: "Qual é a capital da África do Sul (executiva)?", opcoes: ["Pretória","Cidade do Cabo","Joanesburgo","Durban"], correta: 0 }
+  ]
+}
+
+};
+
+function escolherTema(botao, tema) {
+  document.querySelectorAll(".tema-btn").forEach(b => b.classList.remove("active"));
+  botao.classList.add("active");
+  temaEscolhido = tema;
+
+  setTimeout(() => {
+    telaTema.style.display = "none";
+    telaNivel.style.display = "block";
+  }, 300);
+}
+
+function iniciarQuiz(botao, nivel) {
+  document.querySelectorAll("#tela-nivel button").forEach(b => b.classList.remove("active"));
+  botao.classList.add("active");
+
+  perguntasAtuais = perguntas[temaEscolhido][nivel];
+  indice = 0;
+  acertos = 0;
+  erros = 0;
+
+  telaNivel.style.display = "none";
+  jogo.style.display = "block";
+
+  mostrarPergunta();
+}
+
+function mostrarPergunta() {
+  const p = perguntasAtuais[indice];
+  pergunta.textContent = p.texto;
+  opcoes.innerHTML = "";
+  feedback.textContent = "";
+
+  p.opcoes.forEach((opcao, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = opcao;
+    btn.onclick = () => responder(i);
+    opcoes.appendChild(btn);
+  });
+
+  contador.textContent = `Pergunta ${indice + 1} de ${perguntasAtuais.length}`;
+}
+
+function responder(escolha) {
+  const correta = perguntasAtuais[indice].correta;
+
+  if (escolha === correta) {
+    acertos++;
+    feedback.textContent = "✅ Acertou!";
+    feedback.style.color = "green";
+  } else {
+    erros++;
+    feedback.textContent = "❌ Errou!";
+    feedback.style.color = "red";
+  }
+
+  document.querySelectorAll("#opcoes button").forEach(b => b.disabled = true);
+
+  setTimeout(() => {
+    indice++;
+    indice < perguntasAtuais.length ? mostrarPergunta() : mostrarResultado();
+  }, 900);
+}
+
+function mostrarResultado() {
+  pergunta.textContent = "🏁 Fim do jogo!";
+  opcoes.innerHTML = `<button onclick="location.reload()">🔄 Jogar novamente</button>`;
+  contador.textContent = "";
+  feedback.innerHTML = `✅ Acertos: ${acertos}<br>❌ Erros: ${erros}`;
+  salvarRanking();
+}
+
+function salvarRanking() {
+  const ranking = JSON.parse(localStorage.getItem("rankingQuiz")) || [];
+
+  ranking.push({
+    tema: temaEscolhido,
+    acertos,
+    erros,
+    data: new Date().toLocaleString()
+  });
+
+  ranking.sort((a, b) => b.acertos - a.acertos);
+  localStorage.setItem("rankingQuiz", JSON.stringify(ranking.slice(0, 10)));
+}
+function mostrarResultado() {
+  salvarRanking();
+
+  const ranking = JSON.parse(localStorage.getItem("rankingQuiz")) || [];
+
+  let htmlRanking = "<h3>🏆 Ranking</h3><ol>";
+
+  ranking.forEach(r => {
+    htmlRanking += `<li>${r.tema.toUpperCase()} — ✅ ${r.acertos} | ❌ ${r.erros}</li>`;
+  });
+
+  htmlRanking += "</ol>";
+
+  pergunta.textContent = "🏁 Fim do jogo!";
+  opcoes.innerHTML = `
+    ${htmlRanking}
+    <button onclick="location.reload()">🔄 Jogar novamente</button>
+  `;
+  contador.textContent = "";
+  feedback.textContent = "";
+}
+
+</script>
+
+</body>
+</html>
